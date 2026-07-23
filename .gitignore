@@ -1,0 +1,52 @@
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+.cursor/
+
+# Runtime / local data
+logs/
+data/local_sessions/
+data/checkpoints.sqlite*
+data/chart_cache/
+data/_tmp_sample.md
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+temp/
+tmp/
+.sandbox/
+
+# Debug / dumps
+*.log
+debug/

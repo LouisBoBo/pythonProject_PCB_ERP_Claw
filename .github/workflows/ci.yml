@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Auth password hashing checks
+        env:
+          APP_ENV: development
+          AUTH_ENABLED: "true"
+          JWT_SECRET: "ci-test-secret-at-least-32-chars-long"
+          FAIL_ON_INSECURE_CONFIG: "false"
+          DEEPSEEK_API_KEY: "sk-ci-placeholder"
+        run: |
+          PYTHONPATH=src python - <<'PY'
+          from api_view.auth import hash_password, verify_password
+
+          hashed = hash_password("SecretPass1")
+          assert hashed.startswith("bcrypt$"), hashed
+          assert verify_password("SecretPass1", hashed)
+          assert not verify_password("wrong", hashed)
+          assert verify_password("plain", "plain")
+          legacy = "sha256$" + __import__("hashlib").sha256(
+              b"ci-test-secret-at-least-32-chars-long:legacy"
+          ).hexdigest()
+          # legacy uses runtime jwt_secret from settings/.env — just check bcrypt path
+          print("auth_ok")
+          PY
+
+      - name: Import web app (dev insecure ok)
+        env:
+          APP_ENV: development
+          AUTH_ENABLED: "true"
+          JWT_SECRET: "ci-test-secret-at-least-32-chars-long"
+          FAIL_ON_INSECURE_CONFIG: "false"
+          DEEPSEEK_API_KEY: "sk-ci-placeholder"
+          ALLOW_DEGRADED_START: "true"
+          REQUIRE_SANDBOX: "false"
+          REQUIRE_MONGODB: "false"
+        run: PYTHONPATH=src python -c "from api_view.web_main import app; print(app.title)"
+
+      - name: Production insecure config must fail
+        env:
+          APP_ENV: production
+          AUTH_ENABLED: "true"
+          JWT_SECRET: "change-me-in-production-pcb-erp-openclaw"
+          DEEPSEEK_API_KEY: "sk-ci-placeholder"
+          MONGODB_URI: "mongodb://127.0.0.1:27017"
+          AUTH_USERS: '[{"user_id":"Louis","username":"Louis","password":"Louis123"}]'
+        run: |
+          PYTHONPATH=src python - <<'PY'
+          from agent.settings import Settings
+
+          s = Settings()
+          try:
+              s.validate_startup()
+          except RuntimeError as e:
+              print("blocked_ok:", str(e)[:160])
+          else:
+              raise SystemExit("expected validate_startup to raise")
+          PY

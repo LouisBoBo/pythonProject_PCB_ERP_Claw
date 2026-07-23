@@ -1,0 +1,52 @@
+# 本地/预发编排骨架（Mongo + API）
+# 使用前：cp .env.example .env 并按生产清单填写
+# docker compose up -d --build
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-pcb}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-change-me-mongo}
+    volumes:
+      - pcb_mongo_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER:-pcb}:${MONGO_ROOT_PASSWORD:-change-me-mongo}@mongo:27017/?authSource=admin
+      REQUIRE_MONGODB: "true"
+      ALLOW_DEGRADED_START: "false"
+      REQUIRE_SANDBOX: "true"
+      # 容器内访问宿主机沙箱（Mac/Windows Docker Desktop）
+      SANDBOX_DOMAIN: ${SANDBOX_DOMAIN:-http://host.docker.internal:18080}
+      MCP_ERP_URL: ${MCP_ERP_URL:-http://host.docker.internal:8001/mcp}
+      JAVA_API_BASE_URL: ${JAVA_API_BASE_URL:-http://host.docker.internal:8081/api}
+    ports:
+      - "${BACKEND_PORT:-8091}:8091"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8091/health/live"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+volumes:
+  pcb_mongo_data:

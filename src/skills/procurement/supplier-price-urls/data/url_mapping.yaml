@@ -1,0 +1,32 @@
+# PCB / 电子元器件供应商与公开报价页映射（示例）
+# 仅作技能演示；真实抓取需遵守目标站 robots/服务条款。
+#
+# 使用流程:
+#   1. MCP 获取 ERP 物料名、供应商名
+#   2. 按 物料关键字 + 供应商 查找 URL
+#   3. 找到 → web-scraper；未找到 → web_search
+
+mappings:
+  - part_name: "0402 电阻"
+    supplier: "立创商城（嘉立创）"
+    url: "https://www.lcsc.com/"
+
+  - part_name: "电阻"
+    supplier: "立创商城（嘉立创）"
+    url: "https://www.lcsc.com/"
+
+  - part_name: "半固化片 7628"
+    supplier: "板多多（PCB原材料垂直平台）"
+    url: "https://www.bddd.com/"
+
+  - part_name: "STM32"
+    supplier: "得捷电子 Digi-Key"
+    url: "https://www.digikey.cn/"
+
+  - part_name: "LDO 3.3V"
+    supplier: "贸泽电子 Mouser"
+    url: "https://www.mouser.cn/"
+
+  - part_name: "无铅锡膏"
+    supplier: "华强电子网"
+    url: "https://www.hqew.com/"
